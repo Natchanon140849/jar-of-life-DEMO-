@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Jar of Life: Challenge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #00796b;
+            --bg-grad-1: #e0f7fa;
+            --bg-grad-2: #80deea;
+            --jar-glass: rgba(255, 255, 255, 0.3);
+            --rock: #4e342e;
+            --pebble: #78909c;
+            --sand: #fbc02d;
+        }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; overflow-x: hidden;
+        }
+
+        /* --- HEADER (ปิดบังความหมาย) --- */
+        .header-panel {
+            width: 100%; max-width: 800px;
+            background: white; border-radius: 15px; padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px; text-align: center; z-index: 100;
+        }
+        
+        .header-title { color: var(--primary); margin: 0 0 15px 0; font-size: 1.6rem; font-weight: bold; }
+        
+        .info-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: left;
+        }
+        
+        .info-card {
+            padding: 10px; border-radius: 10px; background: #f5f5f5;
+            border-left: 4px solid #ccc; font-size: 0.9rem;
+        }
+        .info-card h4 { margin: 0 0 5px 0; font-size: 0.95rem; color: #333; }
+        .info-card p { margin: 0; font-size: 0.8rem; color: #666; }
+        
+        .ic-rock { border-color: var(--rock); }
+        .ic-pebble { border-color: var(--pebble); }
+        .ic-sand { border-color: var(--sand); }
+        .ic-jar { border-color: #29b6f6; }
+
+        /* --- GAME AREA --- */
+        .game-wrapper {
+            position: relative; display: flex; flex-direction: column; align-items: center;
+            flex-grow: 1; justify-content: center; width: 100%;
+        }
+
+        .jar-container {
+            position: relative;
+            width: 280px; height: 380px;
+            margin-top: 10px;
+        }
+
+        .jar {
+            width: 100%; height: 100%;
+            border: 8px solid white; border-top: none;
+            border-radius: 0 0 40px 40px;
+            background: var(--jar-glass);
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15), inset 0 0 30px rgba(255,255,255,0.4);
+            backdrop-filter: blur(3px);
+            z-index: 10;
+            overflow: visible;
+        }
+        .jar::before {
+            content: ''; position: absolute; top: -15px; left: 10px; right: 10px; height: 15px;
+            border: 8px solid white; border-bottom: none; border-radius: 10px 10px 0 0;
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Layers */
+        .sand-fill {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+            background: var(--sand); border-radius: 0 0 32px 32px;
+            transition: height 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1; opacity: 0.95;
+            background-image: radial-gradient(rgba(255,255,255,0.4) 1px, transparent 1px);
+            background-size: 3px 3px;
+        }
+
+        .solids-area {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+            padding: 10px; box-sizing: border-box;
+            display: flex; flex-wrap: wrap-reverse; 
+            justify-content: center; align-content: flex-start;
+            pointer-events: none; z-index: 5;
+        }
+
+        .overflow-area {
+            position: absolute; bottom: -50px; left: -150px;
+            width: 580px; height: 500px;
+            pointer-events: none; z-index: 20;
+        }
+
+        /* Items Graphics */
+        .item-rock {
+            width: 80px; height: 65px;
+            background: radial-gradient(circle at 30% 30%, #8d6e63, #3e2723);
+            border-radius: 40% 60% 50% 40%; margin: -4px;
+            box-shadow: inset -3px -3px 10px rgba(0,0,0,0.4), 2px 2px 5px rgba(0,0,0,0.2);
+            display: flex; justify-content: center; align-items: center;
+            color: rgba(255,255,255,0.9); font-size: 0.7rem; font-weight: bold;
+            animation: rockDrop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+        /* เอาคำว่าสำคัญออกก่อน เดี๋ยวสปอยล์ */
+        /* .item-rock::after { content: 'สำคัญ'; opacity: 0.6; } */
+
+        .item-pebble {
+            width: 16px; height: 16px;
+            background: var(--pebble); border-radius: 50%; margin: 1px;
+            box-shadow: inset -1px -1px 3px rgba(0,0,0,0.3);
+            animation: pebbleDrop 0.4s ease-out;
+        }
+
+        @keyframes rockDrop { 0% { transform: translateY(-400px) rotate(45deg); opacity: 0; } 100% { transform: translateY(0) rotate(0deg); opacity: 1; } }
+        @keyframes pebbleDrop { 0% { transform: translateY(-300px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+        
+        /* Overflow Animations */
+        @keyframes fallOutLeft {
+            0% { transform: translate(120px, -450px); opacity: 1; }
+            40% { transform: translate(0px, -50px); }
+            100% { transform: translate(-80px, 400px) rotate(-90deg); opacity: 1; }
+        }
+        @keyframes fallOutRight {
+            0% { transform: translate(160px, -450px); opacity: 1; }
+            40% { transform: translate(280px, -50px); }
+            100% { transform: translate(360px, 400px) rotate(90deg); opacity: 1; }
+        }
+        
+        .of-rock-l { animation: fallOutLeft 1.2s forwards; position: absolute; bottom: 0; left: 0; }
+        .of-rock-r { animation: fallOutRight 1.2s forwards; position: absolute; bottom: 0; left: 0; }
+        .of-pebble-l { animation: fallOutLeft 1.0s forwards; position: absolute; bottom: 0; left: 0; width: 14px; height: 14px; background: var(--pebble); border-radius: 50%;}
+        .of-pebble-r { animation: fallOutRight 1.0s forwards; position: absolute; bottom: 0; left: 0; width: 14px; height: 14px; background: var(--pebble); border-radius: 50%;}
+
+
+        /* --- CONTROLS (สลับตำแหน่งปุ่มตามสั่ง) --- */
+        .controls {
+            margin-top: 25px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+        }
+        .btn {
+            border: none; padding: 12px 20px; border-radius: 50px;
+            background: white; cursor: pointer; min-width: 110px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: transform 0.1s; display: flex; align-items: center; gap: 8px; justify-content: center;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.15); }
+        .btn:active { transform: scale(0.95); }
+        .btn span { font-weight: bold; color: #444; font-size: 0.9rem; }
+
+        .btn-sand { border-bottom: 4px solid var(--sand); }
+        .btn-pebble { border-bottom: 4px solid var(--pebble); }
+        .btn-rock { border-bottom: 4px solid var(--rock); }
+        
+        .btn-reset { background: #ffebee; color: #d32f2f; border: 1px solid #ffcdd2; width: 100%; max-width: 200px;}
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.85); z-index: 200;
+            display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        
+        .modal-box {
+            background: white; padding: 30px; border-radius: 20px; width: 420px;
+            text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            transform: scale(0.8); transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal-overlay.active .modal-box { transform: scale(1); }
+        
+        .m-icon { font-size: 4rem; margin-bottom: 15px; display: block; }
+        .m-title { font-size: 1.4rem; font-weight: bold; margin-bottom: 10px; }
+        /* จัดข้อความเฉลยให้อ่านง่าย */
+        .m-desc { text-align: left; color: #555; background: #f5f5f5; padding: 15px; border-radius: 10px; margin-bottom: 20px; line-height: 1.6;}
+        .m-btn {
+            background: var(--primary); color: white; border: none; padding: 12px 30px;
+            border-radius: 50px; font-weight: bold; cursor: pointer; font-size: 1rem; width: 100%;
+        }
+
+        /* Status Colors */
+        .status-intro .m-icon { color: var(--primary); }
+        .status-error .m-icon { color: #d32f2f; }
+        .status-success .m-icon { color: #388e3c; }
+
+    </style>
+</head>
+<body>
+
+    <div class="header-panel">
+        <h1 class="header-title">ทฤษฎีกระปุกทราย (Jar of Life)</h1>
+        <div class="info-grid">
+            <div class="info-card ic-jar">
+                <h4><i class="fas fa-flask"></i> ขวดโหล</h4>
+                <p>ปริมาตรจำกัด<br>(125 ลบ.ซม.)</p>
+            </div>
+            <div class="info-card ic-rock">
+                <h4><i class="fas fa-circle"></i> ก้อนหิน</h4>
+                <p>วัตถุขนาดใหญ่<br>(4 ก้อน)</p>
+            </div>
+            <div class="info-card ic-pebble">
+                <h4><i class="fas fa-braille"></i> กรวด</h4>
+                <p>วัตถุขนาดกลาง<br>(48 ก้อน)</p>
+            </div>
+            <div class="info-card ic-sand">
+                <h4><i class="fas fa-wind"></i> ทราย</h4>
+                <p>วัตถุขนาดเล็ก<br>(แทรกซึมได้)</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-wrapper">
+        <div class="jar-container">
+            <div class="jar">
+                <div class="sand-fill" id="sandLayer"></div>
+                <div class="solids-area" id="solidsLayer"></div>
+            </div>
+            <div class="overflow-area" id="overflowLayer"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-sand" onclick="addSand()">
+                <i class="fas fa-wind" style="color:#fbc02d"></i> <span>เติมทราย</span>
+            </button>
+            <button class="btn btn-pebble" onclick="addPebble()">
+                <i class="fas fa-braille" style="color:var(--pebble)"></i> <span>เติมกรวด</span>
+            </button>
+            <button class="btn btn-rock" onclick="addRock()">
+                <i class="fas fa-circle" style="color:var(--rock)"></i> <span>เติมหิน</span>
+            </button>
+            
+            <div style="width: 100%; display: flex; justify-content: center; margin-top:10px;">
+                <button class="btn btn-reset" onclick="resetGame()">
+                    <i class="fas fa-redo"></i> <span>เริ่มใหม่</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal-box status-intro" id="modalBox">
+            <i class="fas fa-lightbulb m-icon" id="mIcon"></i>
+            <div class="m-title" id="mTitle">ยินดีต้อนรับ</div>
+            <div class="m-desc" id="mDesc">
+                นี่คือแบบจำลอง "การบริหารเวลา"ขวดโหลใบนี้มีพื้นที่จำกัด...<br>
+                แต่เรามีสิ่งของ 3 อย่างที่ต้องใส่ลงไปให้หมด (หิน, กรวด, ทราย)<br><br>
+                <b>ภารกิจ:</b> ลองจัดลำดับการเติมดูสิค่ะ ว่าทำอย่างไรถึงจะใส่ได้ครบทุกอย่าง?
+            </div>
+            <button class="m-btn" onclick="closeModal()">เริ่มกิจกรรม</button>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let hasRock = false;
+        let hasPebble = false;
+        let hasSand = false;
+        let jarFull = false;
+
+        // Elements
+        const solidsLayer = document.getElementById('solidsLayer');
+        const overflowLayer = document.getElementById('overflowLayer');
+        const sandLayer = document.getElementById('sandLayer');
+        const modal = document.getElementById('modal');
+        const modalBox = document.getElementById('modalBox');
+        const mTitle = document.getElementById('mTitle');
+        const mDesc = document.getElementById('mDesc');
+        const mIcon = document.getElementById('mIcon');
+
+        window.onload = function() {
+            showModal('intro', 'ยินดีต้อนรับ', '');
+        };
+
+        // --- GAME LOGIC ---
+
+        function addRock() {
+            // ถ้ามีทราย หรือ มีกรวด อยู่ก่อนแล้ว -> หินล้น! (บังคับหินต้องมาก่อนเพื่อน)
+            if ((jarFull || hasSand || hasPebble) && !hasRock) { 
+                triggerOverflow('rock'); 
+                return; 
+            }
+
+            if (!hasRock) {
+                for(let i=0; i<4; i++) setTimeout(() => createVisualRock(solidsLayer), i * 150);
+                hasRock = true;
+                checkWin();
+            }
+        }
+
+        function addPebble() {
+            // ถ้ามีทรายแล้ว -> กรวดล้น
+            if ((jarFull || hasSand) && !hasPebble) { 
+                triggerOverflow('pebble'); 
+                return; 
+            }
+
+            if (!hasPebble) {
+                for(let i=0; i<48; i++) setTimeout(() => createVisualPebble(solidsLayer), i * 15);
+                hasPebble = true;
+                checkWin();
+            }
+        }
+
+        function addSand() {
+            if (hasSand) return;
+
+            hasSand = true;
+            sandLayer.style.height = '100%';
+            jarFull = true;
+            setTimeout(checkWin, 1200);
+        }
+
+        // --- OVERFLOW SYSTEM ---
+        function triggerOverflow(type) {
+            if (type === 'rock') {
+                for(let i=0; i<4; i++) {
+                    setTimeout(() => {
+                        const div = document.createElement('div');
+                        div.className = 'item-rock';
+                        div.classList.add(Math.random() > 0.5 ? 'of-rock-l' : 'of-rock-r');
+                        overflowLayer.appendChild(div);
+                    }, i*200);
+                }
+                setTimeout(() => showModal('error', 'หินล้นออกมา!', 
+                'คุณเลือกใส่สิ่งของชิ้นเล็กไปก่อน ทำให้ไม่มีที่ว่างเหลือสำหรับ <b>"ก้อนหิน"</b> ที่มีขนาดใหญ่<br><br>ลองเริ่มใหม่อีกครั้ง โดยเปลี่ยนลำดับดูนะครับ'), 1000);
+            } 
+            else if (type === 'pebble') {
+                for(let i=0; i<30; i++) {
+                    setTimeout(() => {
+                        const div = document.createElement('div');
+                        div.className = 'of-pebble-' + (Math.random() > 0.5 ? 'l' : 'r');
+                        div.style.animationDelay = (Math.random() * 0.5) + 's';
+                        overflowLayer.appendChild(div);
+                    }, i*20);
+                }
+                setTimeout(() => showModal('error', 'กรวดล้นออกมา!', 
+                'ทรายเม็ดละเอียดได้เข้าไปแทนที่ช่องว่างหมดแล้ว ทำให้ใส่กรวดเพิ่มไม่ได้<br><br>ลองจัดลำดับความสำคัญใหม่นะครับ'), 1000);
+            }
+        }
+
+        // --- WIN CONDITION & REVEAL ---
+        function checkWin() {
+            // ต้องมีครบ 3 อย่าง
+            if (hasRock && hasPebble && hasSand) {
+                setTimeout(() => {
+                    showModal('success', 'Perfect Balance! (เฉลย)', 
+                    '<b>ยอดเยี่ยม! คุณบริหารเวลาได้ถูกต้อง</b><br><br>' +
+                    '⚫ <b>1. หินก้อนใหญ่ (Big Rocks)</b> = สิ่งสำคัญที่สุดในชีวิต/งาน เช่น การเรียน สุขภาพ ครอบครัว งาน เป้าหมายหลัก<br><br>' +
+                    '⚪ <b>2. กรวด (Pebbles)</b> = เรื่องสำคัญรองลงมา เช่น งานย่อย กิจกรรมเสริม พบปะเพื่อนร่วมงาน ทำความสะอาดบ้าน<br><br>' +
+                    '🟡 <b>3. ทราย (Sand)</b> = เรื่องเล็ก ๆ จุกจิก เช่น การเช็ค Line ใช้โซเชียลมีเดีย Tiktok Facebook ดูซีรีย์<br><br>' +
+                    //'<br><br>' + 
+                    
+                    '<div style="text-align: center; color: #d32f2f; font-weight: bold;">' +
+                        '**ถ้าเราไม่จัดลำดับความสำคัญ<br>' +
+                        'เรื่องเล็ก ๆ จะกินพื้นที่ชีวิต จนไม่มีที่ให้เรื่องสำคัญ**' +
+                    '</div>');
+                }, 1000);
+            }
+        }
+
+        // --- VISUALS ---
+        function createVisualRock(container) {
+            const div = document.createElement('div');
+            div.className = 'item-rock';
+            const r = () => Math.floor(Math.random() * 20 + 40) + '%';
+            div.style.borderRadius = `${r()} ${r()} ${r()} ${r()}`;
+            container.appendChild(div);
+        }
+
+        function createVisualPebble(container) {
+            const div = document.createElement('div');
+            div.className = 'item-pebble';
+            div.style.marginLeft = (Math.random() * 60 - 30) + 'px';
+            container.appendChild(div);
+        }
+
+        function showModal(status, title, desc) {
+            modalBox.className = 'modal-box status-' + status;
+            mTitle.innerHTML = title;
+            // ถ้าเป็น Intro ให้ใช้ text จาก html (ถ้าส่ง desc ว่าง)
+            if(desc) mDesc.innerHTML = desc;
+            
+            if(status === 'intro') mIcon.className = 'fas fa-question-circle m-icon';
+            if(status === 'error') mIcon.className = 'fas fa-exclamation-triangle m-icon';
+            if(status === 'success') mIcon.className = 'fas fa-star m-icon';
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() { modal.classList.remove('active'); }
+
+        function resetGame() {
+            hasRock = false; hasPebble = false; hasSand = false; jarFull = false;
+            solidsLayer.innerHTML = ''; overflowLayer.innerHTML = ''; sandLayer.style.height = '0%';
+            closeModal();
+        }
+
+    </script>
+</body>
+</html>
